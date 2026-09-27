@@ -1,6 +1,6 @@
 import ee
 
-"""
+r"""
 Módulo de Inicialização do Google Earth Engine - Projeto SAMM
 
 Instruções para a equipe (Ambiente Local):
