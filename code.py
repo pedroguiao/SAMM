@@ -21,7 +21,7 @@ Instruções para a equipe (Ambiente Local):
 -------------------------------------------------------------------------
 """
 
-# ee.Authenticate() # Executar descomentado apenas na 1ª vez para gerar o token OAuth2 local
+#ee.Authenticate() # Executar descomentado apenas na 1ª vez para gerar o token OAuth2 local
 
 # Inicializa a API do Earth Engine vinculada ao projeto do Google Cloud (SAMM)
 ee.Initialize(project='samm-509820')
