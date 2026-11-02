@@ -4,57 +4,6 @@
 	<name>Ground_Truth_Barra.kml</name>
 	<open>1</open>
 	<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.7.1327"></atom:link>
-	<StyleMap id="__managed_style_02E5748755421925C980">
-		<Pair>
-			<key>normal</key>
-			<styleUrl>#__managed_style_02E5748755421925C980_normal</styleUrl>
-		</Pair>
-		<Pair>
-			<key>highlight</key>
-			<styleUrl>#__managed_style_02E5748755421925C980_highlight</styleUrl>
-		</Pair>
-	</StyleMap>
-	<gx:CascadingStyle kml:id="__managed_style_02E5748755421925C980_highlight">
-		<Style>
-			<IconStyle>
-				<scale>1.2</scale>
-				<Icon>
-					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
-				</Icon>
-				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
-			</IconStyle>
-			<BalloonStyle>
-				<displayMode>hide</displayMode>
-			</BalloonStyle>
-			<LineStyle>
-				<color>ff2dc0fb</color>
-				<width>6</width>
-			</LineStyle>
-			<PolyStyle>
-				<color>40ffffff</color>
-			</PolyStyle>
-		</Style>
-	</gx:CascadingStyle>
-	<gx:CascadingStyle kml:id="__managed_style_02E5748755421925C980_normal">
-		<Style>
-			<IconStyle>
-				<Icon>
-					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
-				</Icon>
-				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
-			</IconStyle>
-			<BalloonStyle>
-				<displayMode>hide</displayMode>
-			</BalloonStyle>
-			<LineStyle>
-				<color>ff2dc0fb</color>
-				<width>4</width>
-			</LineStyle>
-			<PolyStyle>
-				<color>40ffffff</color>
-			</PolyStyle>
-		</Style>
-	</gx:CascadingStyle>
 	<StyleMap id="m_ylw-pushpin">
 		<Pair>
 			<key>normal</key>
@@ -206,52 +155,6 @@
 	<Folder id="0B5DEA8E1E4219235421">
 		<name>Ground_Truth_Barra</name>
 		<open>1</open>
-		<Placemark id="0B6870A9DD42192515A0">
-			<name>Area ponte1</name>
-			<LookAt>
-				<longitude>-37.05193847601617</longitude>
-				<latitude>-10.95566517812946</latitude>
-				<altitude>11.21116078520891</altitude>
-				<heading>11.28036260659664</heading>
-				<tilt>25.95887698870693</tilt>
-				<gx:fovy>35</gx:fovy>
-				<range>271.4280683391917</range>
-				<altitudeMode>absolute</altitudeMode>
-			</LookAt>
-			<styleUrl>#__managed_style_02E5748755421925C980</styleUrl>
-			<Polygon>
-				<outerBoundaryIs>
-					<LinearRing>
-						<coordinates>
-							-37.05284812358962,-10.95586600076604,0 -37.05265797490132,-10.9558794009468,0 -37.05260739800298,-10.95594105855207,0 -37.05257965747529,-10.95598538966889,0 -37.05251043470081,-10.95594155865818,0 -37.05218900015123,-10.95599805980261,0 -37.05200428953609,-10.95599635937604,0 -37.05185475451136,-10.95596125103248,0 -37.05172983279897,-10.95599272748205,0 -37.05150157376665,-10.95594286534423,0 -37.0507087539177,-10.95581456281485,0 -37.05046020349808,-10.95584274412347,0 -37.05015578348574,-10.95582696370732,0 -37.05013497168931,-10.95580132099616,0 -37.05012374493607,-10.95564440954643,0 -37.05014587061998,-10.9554167890496,0 -37.05019543927089,-10.95517952533619,0 -37.05024534895298,-10.95510014546488,0 -37.05049390430447,-10.95516443106095,0 -37.05080187167587,-10.9552139519884,0 -37.0510985751126,-10.95525504349725,0 -37.05138171209732,-10.95529564748614,0 -37.05166964669772,-10.95534513123708,0 -37.05205713887911,-10.95535909690999,0 -37.05236072633832,-10.9553347647951,0 -37.05254808099461,-10.95526520507786,0 -37.05284812358962,-10.95586600076604,0 
-						</coordinates>
-					</LinearRing>
-				</outerBoundaryIs>
-			</Polygon>
-			<Placemark id="0815C4BAEF42197378F6">
-		<name>Area ponte2</name>
-		<LookAt>
-			<longitude>-37.04984373766401</longitude>
-			<latitude>-10.95548774504477</latitude>
-			<altitude>2.574045269034138</altitude>
-			<heading>10.71434788847453</heading>
-			<tilt>25.9601893901214</tilt>
-			<gx:fovy>35</gx:fovy>
-			<range>604.8287726881244</range>
-			<altitudeMode>absolute</altitudeMode>
-		</LookAt>
-		<styleUrl>#__managed_style_0B380030F942197265EC</styleUrl>
-		<Polygon>
-			<outerBoundaryIs>
-				<LinearRing>
-					<coordinates>
-						-37.04879832532569,-10.95558198978163,0 -37.04833368072105,-10.95550991633135,0 -37.04832996434228,-10.95560765263892,0 -37.04753094796968,-10.95527457163441,0 -37.04756238947542,-10.95522712722206,0 -37.04721288817082,-10.95509077866498,0 -37.04719503870818,-10.95504571048701,0 -37.04735543941998,-10.9547179664357,0 -37.04831370052849,-10.95497384952568,0 -37.04851077908795,-10.95501032469839,0 -37.04869582238905,-10.95492610719281,0 -37.0488943261149,-10.95489470389751,0 -37.04890862145234,-10.9552981067599,0 -37.04879832532569,-10.95558198978163,0 
-					</coordinates>
-				</LinearRing>
-			</outerBoundaryIs>
-		</Polygon>
-	</Placemark>
-		</Placemark>
 		<Folder id="1AECF6B71E4219235421">
 			<name>Carcinicultura_ativa</name>
 			<Placemark id="DC7781B2D94219235421">
@@ -1519,9 +1422,6 @@
 					</outerBoundaryIs>
 				</Polygon>
 			</Placemark>
-		</Folder>
-		<Folder id="57E09BFEDD34219235421">
-			<name>Variacao_Natural_Mare</name>
 		</Folder>
 		<Folder>
 			<name>Construcao_Civil</name>
