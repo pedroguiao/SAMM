@@ -325,11 +325,7 @@ def gerar_grafico_temporal_0_a_12(df_full, clf_multi, poligonos_teste):
         zorder=10
     )
 
-    plt.title(
-        f"Dinâmica Temporal de NDVI (Meses 1 a 12) — Perfis Espectrais e Amostra Teste Destacada\n"
-        f"UFS / COMP0506 — Projeto SAMM (Radar-APP)",
-        fontsize=13, fontweight='bold'
-    )
+    plt.title('Dinâmica temporal de NDVI (Meses 1 a 12)', fontsize=12, pad=10)
     plt.xlabel("Mês do Ano (Jan = 1, Dez = 12)", fontsize=11, fontweight='bold')
     plt.ylabel("NDVI Médio Sentinel-2", fontsize=11, fontweight='bold')
     plt.xlim(0.8, 12.2)
@@ -402,11 +398,6 @@ def main():
     parser.add_argument('--live-gee', action='store_true', help='Executa uma consulta remota em tempo real à API do GEE')
     args = parser.parse_args()
 
-    print("\n" + "#"*70)
-    print(" SAMM / Radar-APP — AUDITORIA TÉCNICA E EXECUÇÃO CHECK-IN 3")
-    print(" UFS - COMP0506 Fundamentos da IA | Prof. Dr. Victor Araújo")
-    print("#"*70)
-
     df_full, df_semestral = carregar_dados()
     print(f"✓ Base carregada com sucesso: {len(df_full)} observações de satélite | {len(df_semestral)} registros semestrais.")
 
@@ -420,10 +411,6 @@ def main():
 
     if args.live_gee:
         demonstracao_ao_vivo_gee()
-
-    print("\n" + "="*70)
-    print(" ✓ PIPELINE CHECK-IN 3 CONCLUÍDO COM SUCESSO EM MENOS DE 3 SEGUNDOS!")
-    print("="*70 + "\n")
 
 
 if __name__ == '__main__':
