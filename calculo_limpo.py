@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from shapely.geometry import Polygon
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, classification_report
 import warnings
@@ -70,6 +70,7 @@ data_fim = datetime.today().strftime('%Y-%m-%d')
 
 print(f'\nExtraindo dados do Sentinel-2 (com filtro de nuvens < 20%)...')
 
+INDICES = ['NDVI', 'MNDWI', 'NDBI', 'BSI', 'SAVI', 'NDRE']
 dfs_semestrais = {}
 
 # 4. LOOP DE PROCESSAMENTO 
@@ -83,21 +84,54 @@ for nome_area, aoi_ee in geometrias_ee.items():
       .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20))
   )
 
-  def calcular_ndvi_medio(img):
-    ndvi_banda = img.normalizedDifference(['B8', 'B4']).rename('NDVI')
-    stats = ndvi_banda.reduceRegion(
+  def calcular_indices(img):
+    ndvi = img.normalizedDifference(['B8', 'B4']).rename('NDVI')
+    mndwi = img.normalizedDifference(['B3', 'B11']).rename('MNDWI')
+    ndbi = img.normalizedDifference(['B11', 'B8']).rename('NDBI')
+    bsi = img.expression(
+        '((B11 + B4) - (B8 + B2)) / ((B11 + B4) + (B8 + B2))',
+        {
+            'B11': img.select('B11'),
+            'B4': img.select('B4'),
+            'B8': img.select('B8'),
+            'B2': img.select('B2'),
+        },
+    ).rename('BSI')
+    savi = img.expression(
+        '(((B8 / 10000) - (B4 / 10000)) / ((B8 / 10000) + (B4 / 10000) + 0.5)) * 1.5',
+        {
+            'B8': img.select('B8'),
+            'B4': img.select('B4'),
+        },
+    ).rename('SAVI')
+    ndre = img.normalizedDifference(['B8', 'B5']).rename('NDRE')
+
+    indices_img = ee.Image.cat([ndvi, mndwi, ndbi, bsi, savi, ndre])
+    stats = indices_img.reduceRegion(
         reducer=ee.Reducer.mean(), geometry=aoi_ee, scale=10, maxPixels=1e9
     )
     data = img.date().format('YYYY-MM-dd')
-    return ee.Feature(None, {'data': data, 'NDVI': stats.get('NDVI')})
+    return ee.Feature(
+        None,
+        {
+            'data': data,
+            'NDVI': stats.get('NDVI'),
+            'MNDWI': stats.get('MNDWI'),
+            'NDBI': stats.get('NDBI'),
+            'BSI': stats.get('BSI'),
+            'SAVI': stats.get('SAVI'),
+            'NDRE': stats.get('NDRE'),
+        },
+    )
 
-  serie_temporal_ee = colecao.map(calcular_ndvi_medio)
+  serie_temporal_ee = colecao.map(calcular_indices)
 
   dados_extraidos = serie_temporal_ee.reduceColumns(
-      reducer=ee.Reducer.toList(2), selectors=['data', 'NDVI']
+      reducer=ee.Reducer.toList(7),
+      selectors=['data', 'NDVI', 'MNDWI', 'NDBI', 'BSI', 'SAVI', 'NDRE'],
   ).getInfo()['list']
 
-  df = pd.DataFrame(dados_extraidos, columns=['data', 'NDVI'])
+  df = pd.DataFrame(dados_extraidos, columns=['data'] + INDICES)
   df = df.dropna()
   df['data'] = pd.to_datetime(df['data'])
   df = df.sort_values('data')
@@ -115,13 +149,16 @@ for nome_area, aoi_ee in geometrias_ee.items():
       df['data'].dt.year.astype(str) + '/S' + df['semestre_num'].astype(str)
   )
 
+  agg_dict = {
+      f'{idx_nome}_{stat}': (idx_nome, func)
+      for idx_nome in INDICES
+      for stat, func in (('medio', 'mean'), ('std', 'std'))
+  }
+  agg_dict['data_inicio'] = ('data', 'min')
+
   df_semestral = (
       df.groupby('semestre', as_index=False)
-      .agg(
-          NDVI_medio=('NDVI', 'mean'),
-          NDVI_std=('NDVI', 'std'),
-          data_inicio=('data', 'min'),
-      )
+      .agg(**agg_dict)
       .sort_values('data_inicio')
   )
 
@@ -185,22 +222,27 @@ dataset_final['Classe_Binaria'] = np.where(
     'Alterado'
 )
 
-X = dataset_final[['NDVI_medio', 'NDVI_std']] 
+feature_cols = [
+    col for idx_nome in INDICES for col in (f'{idx_nome}_medio', f'{idx_nome}_std')
+]
+X = dataset_final[feature_cols]
 y_bin = dataset_final['Classe_Binaria'] 
 y_multi = dataset_final['classe']
+groups = dataset_final['nome_area']
 
-strat_b = y_bin if len(y_bin.unique()) > 1 else None
-strat_m = y_multi if all(y_multi.value_counts() > 1) else None
+gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+train_idx, test_idx = next(gss.split(X, y_multi, groups=groups))
 
-X_train_b, X_test_b, y_train_b, y_test_b = train_test_split(X, y_bin, test_size=0.2, random_state=42, stratify=strat_b)
-X_train_m, X_test_m, y_train_m, y_test_m = train_test_split(X, y_multi, test_size=0.2, random_state=42, stratify=strat_m)
+X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
+y_train_b, y_test_b = y_bin.iloc[train_idx], y_bin.iloc[test_idx]
+y_train_m, y_test_m = y_multi.iloc[train_idx], y_multi.iloc[test_idx]
 
 # Treinamento Binário
 print("\n[RESULTADOS: REGRESSÃO LOGÍSTICA BINÁRIA]")
 if len(y_train_b.unique()) > 1:
     clf_bin = LogisticRegression()
-    clf_bin.fit(X_train_b, y_train_b)
-    y_pred_b = clf_bin.predict(X_test_b)
+    clf_bin.fit(X_train, y_train_b)
+    y_pred_b = clf_bin.predict(X_test)
     print("Matriz de Confusão:\n", confusion_matrix(y_test_b, y_pred_b))
     print("\nMétricas:\n", classification_report(y_test_b, y_pred_b, zero_division=0))
 else:
@@ -211,8 +253,8 @@ print("\n" + "-"*50)
 print("\n[RESULTADOS: REGRESSÃO LOGÍSTICA MULTINOMIAL]")
 if len(y_train_m.unique()) > 1:
     clf_multi = LogisticRegression(solver='lbfgs', max_iter=1000)
-    clf_multi.fit(X_train_m, y_train_m)
-    y_pred_m = clf_multi.predict(X_test_m)
+    clf_multi.fit(X_train, y_train_m)
+    y_pred_m = clf_multi.predict(X_test)
     print("Matriz de Confusão:\n", confusion_matrix(y_test_m, y_pred_m))
     print("\nMétricas:\n", classification_report(y_test_m, y_pred_m, zero_division=0))
 else:
