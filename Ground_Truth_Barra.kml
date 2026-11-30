@@ -2,8 +2,6 @@
 <kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
 <Document>
 	<name>Ground_Truth_Barra.kml</name>
-	<open>1</open>
-	<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.7.1327"></atom:link>
 	<StyleMap id="m_ylw-pushpin">
 		<Pair>
 			<key>normal</key>
@@ -944,19 +942,6 @@
 					</outerBoundaryIs>
 				</Polygon>
 			</Placemark>
-			<Placemark id="55F699506304219235421">
-				<name>Mangue_08</name>
-				<styleUrl>#msn_ylw-pushpin</styleUrl>
-				<Polygon>
-					<tessellate>1</tessellate>
-					<outerBoundaryIs>
-						<LinearRing>
-							<coordinates>
-							</coordinates>
-						</LinearRing>
-					</outerBoundaryIs>
-				</Polygon>
-			</Placemark>
 			<Placemark id="56AA8A9FCF54219235421">
 				<name>Mangue_09</name>
 				<styleUrl>#msn_ylw-pushpin</styleUrl>
@@ -1520,6 +1505,7 @@
 		</Folder>
 		<Folder>
 			<name>Construcao_Civil</name>
+			<open>1</open>
 			<Placemark>
 				<name>Construcao_civil_01</name>
 				<styleUrl>#m_ylw-pushpin0</styleUrl>
@@ -1899,7 +1885,7 @@
 				</Polygon>
 			</Placemark>
 			<Placemark id="489AF6AB82E4219235421">
-				<name>aterramento</name>
+				<name>aterramento_51</name>
 				<styleUrl>#msn_ylw-pushpin</styleUrl>
 				<Polygon>
 					<tessellate>1</tessellate>
@@ -1913,7 +1899,7 @@
 				</Polygon>
 			</Placemark>
 			<Placemark id="49C17EFC6954219235421">
-				<name>aterramento</name>
+				<name>aterramento_52</name>
 				<styleUrl>#msn_ylw-pushpin</styleUrl>
 				<Polygon>
 					<tessellate>1</tessellate>
@@ -1927,7 +1913,7 @@
 				</Polygon>
 			</Placemark>
 			<Placemark id="4A38815D7834219235421">
-				<name>aterramento</name>
+				<name>aterramento_53</name>
 				<styleUrl>#msn_ylw-pushpin</styleUrl>
 				<Polygon>
 					<tessellate>1</tessellate>
@@ -1941,7 +1927,7 @@
 				</Polygon>
 			</Placemark>
 			<Placemark id="4B80A5B9D544219235421">
-				<name>aterramento</name>
+				<name>aterramento_54</name>
 				<styleUrl>#msn_ylw-pushpin</styleUrl>
 				<Polygon>
 					<tessellate>1</tessellate>
@@ -1955,7 +1941,7 @@
 				</Polygon>
 			</Placemark>
 			<Placemark id="4C433460B664219235421">
-				<name>aterramento</name>
+				<name>aterramento_55</name>
 				<styleUrl>#msn_ylw-pushpin</styleUrl>
 				<Polygon>
 					<tessellate>1</tessellate>
@@ -1969,7 +1955,7 @@
 				</Polygon>
 			</Placemark>
 			<Placemark>
-				<name>aterramento_17</name>
+				<name>aterramento_56</name>
 				<styleUrl>#m_ylw-pushpin0</styleUrl>
 				<Polygon>
 					<tessellate>1</tessellate>
@@ -1983,7 +1969,7 @@
 				</Polygon>
 			</Placemark>
 			<Placemark>
-				<name>aterramento_18</name>
+				<name>aterramento_57</name>
 				<styleUrl>#m_ylw-pushpin0</styleUrl>
 				<Polygon>
 					<tessellate>1</tessellate>
@@ -2375,6 +2361,7 @@
 				</Polygon>
 			</Placemark>
 		</Folder>
+		<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.7.1327"></atom:link>
 	</Folder>
 </Document>
 </kml>
