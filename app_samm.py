@@ -10,6 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 import streamlit as st
 from streamlit_folium import st_folium
 
@@ -76,7 +78,10 @@ def carregar_e_treinar_modelo():
         dfs.append(df_sem)
 
     dataset = pd.concat(dfs, ignore_index=True)
-    clf = LogisticRegression(solver='lbfgs', max_iter=1000)
+    clf = make_pipeline(
+        StandardScaler(),
+        LogisticRegression(solver='lbfgs', max_iter=1000),
+    )
     clf.fit(dataset[FEATURE_COLS], dataset['classe'])
     return clf
 
@@ -194,32 +199,40 @@ def diagnosticar_historico(df_sem, clf):
         if not pos_mangue.empty:
             semestre_mudanca = pos_mangue.iloc[0]['semestre']
 
+    nomes_classes = {
+        'Mangue_Saudavel': 'Mangue Saudável',
+        'Carcinicultura_ativa': 'Carcinicultura',
+        'Construcao_Civil': 'Construção Civil',
+        'Aterramento': 'Aterramento',
+    }
+    causa_desmatamento = nomes_classes.get(classe_atual, classe_atual)
+    desmatada = era_mangue and classe_atual != 'Mangue_Saudavel'
+
     if era_mangue and classe_atual == 'Mangue_Saudavel':
         tipo_alerta = 'success'
-        titulo = 'MANGUE SAUDÁVEL PRESERVADO'
-        detalhe = 'A área mantém assinatura espectral consistente de manguezal desde o início da série histórica.'
-    elif era_mangue and classe_atual != 'Mangue_Saudavel':
+        titulo = 'ÁREA NÃO DESMATADA (MANGUE PRESERVADO)'
+        detalhe = 'A área mantém assinatura espectral consistente de manguezal preservado desde o início da série histórica, sem indícios de desmatamento.'
+    elif desmatada:
         tipo_alerta = 'error'
-        titulo = f'DESMATAMENTO DETECTADO — Convertido para {classe_atual}'
+        titulo = f'DESMATAMENTO DETECTADO — Convertido para {causa_desmatamento}'
         detalhe = (
             f'A área apresentava perfil de Mangue Saudável (NDVI inicial: {ndvi_inicial:.2f}) '
-            f'e sofreu supressão a partir de **{semestre_mudanca}**, apresentando hoje perfil de **{classe_atual}** '
-            f'(queda de {delta_ndvi:.2f} no NDVI).'
+            f'e foi desmatada a partir de **{semestre_mudanca}**, apresentando hoje perfil de **{causa_desmatamento}** '
+            f'(variação de {delta_ndvi:+.2f} no NDVI).'
         )
-    elif classe_atual == 'Carcinicultura_ativa':
-        tipo_alerta = 'info'
-        titulo = 'CARCINICULTURA CONSOLIDADA'
-        detalhe = 'Área classificada como viveiro de carcinicultura sem evidência de supressão recente de mangue no período analisado.'
     else:
-        tipo_alerta = 'warning'
-        titulo = f'ÁREA URBANA / ATERRO CONSOLIDADO ({classe_atual})'
-        detalhe = 'Área já apresentava assinatura de solo exposto ou construção civil desde o início da série temporal.'
+        tipo_alerta = 'info'
+        titulo = 'SEM DESMATAMENTO DETECTADO NO PERÍODO'
+        detalhe = 'A área já não apresentava perfil de manguezal no início da série histórica, portanto não há evidência de desmatamento recente no período analisado.'
 
     return {
         'df_sem': df_sem,
         'tipo_alerta': tipo_alerta,
         'titulo': titulo,
         'detalhe': detalhe,
+        'desmatada': desmatada,
+        'era_mangue': era_mangue,
+        'causa_desmatamento': causa_desmatamento if desmatada else None,
         'classe_inicial': classe_inicial,
         'classe_atual': classe_atual,
         'confianca_atual': confianca_atual,
@@ -656,6 +669,83 @@ def adicionar_barra_pesquisa(mapa):
     mapa.add_child(BarraPesquisaAutocomplete())
 
 
+class ExclusaoRapidaDesenho(MacroElement):
+    """Permite excluir a área desenhada em clique único na lixeira, sem precisar clicar em Save."""
+
+    _template = Template(r"""
+        {% macro script(this, kwargs) %}
+        (function() {
+            var map = {{ this._parent.get_name() }};
+            var drawCtrl = {{ this.draw_ctrl.get_name() }};
+            {% raw %}
+            if (!map || typeof L === 'undefined') return;
+
+            function anexarBotaoExcluir() {
+                var container = map.getContainer();
+                var editBtn = container.querySelector('.leaflet-draw-edit-edit');
+                var editBar = editBtn ? editBtn.parentElement : null;
+                if (!editBar) {
+                    setTimeout(anexarBotaoExcluir, 100);
+                    return;
+                }
+                if (editBar.querySelector('.samm-draw-clear-btn')) return;
+
+                var fg = (
+                    drawCtrl && drawCtrl.options && drawCtrl.options.edit && drawCtrl.options.edit.featureGroup
+                ) || window.drawnItems;
+
+                var removeBtn = document.createElement('a');
+                removeBtn.className = 'leaflet-draw-edit-remove samm-draw-clear-btn leaflet-disabled';
+                removeBtn.href = '#';
+                removeBtn.title = 'Excluir área desenhada';
+                removeBtn.setAttribute('role', 'button');
+                removeBtn.setAttribute('aria-label', 'Excluir área desenhada');
+                editBar.appendChild(removeBtn);
+
+                function atualizarEstado() {
+                    var temCamadas = fg && fg.getLayers().length > 0;
+                    removeBtn.classList.toggle('leaflet-disabled', !temCamadas);
+                }
+
+                L.DomEvent.on(removeBtn, 'click', function(e) {
+                    L.DomEvent.stop(e);
+                    if (!fg || fg.getLayers().length === 0) return;
+
+                    if (
+                        drawCtrl
+                        && drawCtrl._toolbars
+                        && drawCtrl._toolbars.edit
+                        && typeof drawCtrl._toolbars.edit.disable === 'function'
+                    ) {
+                        drawCtrl._toolbars.edit.disable();
+                    }
+
+                    var removidos = new L.FeatureGroup();
+                    fg.eachLayer(function(layer) {
+                        removidos.addLayer(layer);
+                    });
+                    fg.clearLayers();
+                    map.fire('draw:deleted', { layers: removidos });
+                    atualizarEstado();
+                });
+
+                map.on('draw:created draw:deleted draw:edited', function() {
+                    setTimeout(atualizarEstado, 0);
+                });
+                atualizarEstado();
+            }
+
+            anexarBotaoExcluir();
+            {% endraw %}
+        })();
+        {% endmacro %}
+    """)
+
+    def __init__(self, draw_ctrl):
+        super().__init__()
+        self.draw_ctrl = draw_ctrl
+
+
 # --- INTERFACE ---
 st.title('SAMM — Análise Interativa de Manguezais (Sergipe)')
 st.caption('Use a **barra de pesquisa** no topo do mapa para localizar qualquer região com sugestões em tempo real, desenhe um **Polígono (⬠)** ou **Retângulo (▭)** na barra esquerda e clique em **Analisar Área Selecionada**.')
@@ -675,7 +765,7 @@ with col_mapa:
     ).add_to(mapa)
     folium.TileLayer(tiles='OpenStreetMap', name='Mapa de Ruas').add_to(mapa)
 
-    Draw(
+    draw_ctrl = Draw(
         export=False,
         draw_options={
             'polyline': False,
@@ -685,8 +775,10 @@ with col_mapa:
             'polygon': True,
             'rectangle': True,
         },
-        edit_options={'edit': True, 'remove': True},
-    ).add_to(mapa)
+        edit_options={'edit': True, 'remove': False},
+    )
+    draw_ctrl.add_to(mapa)
+    mapa.add_child(ExclusaoRapidaDesenho(draw_ctrl))
 
     adicionar_barra_pesquisa(mapa)
 
@@ -697,16 +789,18 @@ with col_mapa:
         mapa,
         width='100%',
         height=540,
-        returned_objects=['last_active_drawing'],
+        returned_objects=['all_drawings'],
     )
 
 with col_res:
-    desenho = saida_mapa.get('last_active_drawing') if saida_mapa else None
+    all_drawings = saida_mapa.get('all_drawings') if saida_mapa else None
+    desenho = all_drawings[-1] if all_drawings else None
 
     if not desenho:
         st.info('Desenhe um retângulo ou polígono sobre qualquer ponto do mapa (Barra dos Coqueiros, Estância, etc.) para habilitar a análise.')
     else:
         st.success('Área selecionada no mapa! Clique abaixo para consultar o Sentinel-2 (2016–2026).')
+        st.caption('Para remover a área selecionada, clique no ícone de lixeira na barra esquerda do mapa.')
         if st.button('Analisar Área Selecionada', type='primary', use_container_width=True):
             with st.spinner('Consultando imagens Sentinel-2 no Google Earth Engine e rodando IA...'):
                 df_sem = extrair_serie_gee(desenho['geometry'])
@@ -720,8 +814,12 @@ with col_res:
                 getattr(st, res['tipo_alerta'])(f"**{res['titulo']}**\n\n{res['detalhe']}")
 
                 m1, m2, m3 = st.columns(3)
-                m1.metric('Estado Inicial', res['classe_inicial'])
-                m2.metric('Estado Atual', res['classe_atual'], f"{res['confianca_atual']:.1f}% conf.")
+                m1.metric('Diagnóstico', 'Desmatada' if res['desmatada'] else 'Não desmatada')
+                if res['desmatada']:
+                    m2.metric('Tipo de Alteração', res['causa_desmatamento'], f"{res['confianca_atual']:.1f}% conf.")
+                else:
+                    situacao = 'Mangue Preservado' if res['era_mangue'] else 'Sem mangue no início'
+                    m2.metric('Situação', situacao, f"{res['confianca_atual']:.1f}% conf.")
                 m3.metric('Variação NDVI', f"{res['ndvi_atual']:.2f}", f"{res['delta_ndvi']:+.2f}")
 
                 # Gráfico da trajetória temporal dos índices
