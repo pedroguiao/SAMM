@@ -7,6 +7,10 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import Polygon
 from sklearn.model_selection import GroupShuffleSplit
+from sklearn.metrics import confusion_matrix, classification_report
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.multioutput import MultiOutputClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, classification_report
 import warnings
@@ -208,7 +212,7 @@ if len(nomes_plot) == 2:
     plt.show()
 
 print("\n" + "="*50)
-print(" TREINANDO MODELOS DE INTELIGÊNCIA ARTIFICIAL")
+print(" TREINANDO MODELO MULTIVARIADO (MULTI-OUTPUT)")
 print("="*50)
 
 dataset_final = pd.concat(list(dfs_semestrais.values()), ignore_index=True)
@@ -222,40 +226,44 @@ dataset_final['Classe_Binaria'] = np.where(
     'Alterado'
 )
 
+# Variáveis preditoras (12 features: média e desvio padrão dos 6 índices)
 feature_cols = [
     col for idx_nome in INDICES for col in (f'{idx_nome}_medio', f'{idx_nome}_std')
 ]
 X = dataset_final[feature_cols]
-y_bin = dataset_final['Classe_Binaria'] 
-y_multi = dataset_final['classe']
+
+# Matriz de alvos multivariada (2 variáveis de saída simultâneas)
+target_cols = ['Classe_Binaria', 'classe']
+Y = dataset_final[target_cols]
+
 groups = dataset_final['nome_area']
 
 gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
-train_idx, test_idx = next(gss.split(X, y_multi, groups=groups))
+train_idx, test_idx = next(gss.split(X, Y['classe'], groups=groups))
 
 X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
-y_train_b, y_test_b = y_bin.iloc[train_idx], y_bin.iloc[test_idx]
-y_train_m, y_test_m = y_multi.iloc[train_idx], y_multi.iloc[test_idx]
+Y_train, Y_test = Y.iloc[train_idx], Y.iloc[test_idx]
 
-# Treinamento Binário
-print("\n[RESULTADOS: REGRESSÃO LOGÍSTICA BINÁRIA]")
-if len(y_train_b.unique()) > 1:
-    clf_bin = LogisticRegression()
-    clf_bin.fit(X_train, y_train_b)
-    y_pred_b = clf_bin.predict(X_test)
-    print("Matriz de Confusão:\n", confusion_matrix(y_test_b, y_pred_b))
-    print("\nMétricas:\n", classification_report(y_test_b, y_pred_b, zero_division=0))
-else:
-    print("Dados insuficientes para treino binário (adicione classes de Mangue).")
+# Verifica se há pelo menos 2 classes em cada alvo de treino
+if Y_train['Classe_Binaria'].nunique() > 1 and Y_train['classe'].nunique() > 1:
+    # Pipeline com padronização (Z-score) + Regressão Logística Multivariada
+    modelo_multivariado = make_pipeline(
+        StandardScaler(),
+        MultiOutputClassifier(LogisticRegression(solver='lbfgs', max_iter=1000))
+    )
+    
+    modelo_multivariado.fit(X_train, Y_train)
+    Y_pred = pd.DataFrame(
+        modelo_multivariado.predict(X_test), 
+        columns=target_cols, 
+        index=Y_test.index
+    )
 
-# Treinamento Multinomial
-print("\n" + "-"*50)
-print("\n[RESULTADOS: REGRESSÃO LOGÍSTICA MULTINOMIAL]")
-if len(y_train_m.unique()) > 1:
-    clf_multi = LogisticRegression(solver='lbfgs', max_iter=1000)
-    clf_multi.fit(X_train, y_train_m)
-    y_pred_m = clf_multi.predict(X_test)
-    print("Matriz de Confusão:\n", confusion_matrix(y_test_m, y_pred_m))
-    print("\nMétricas:\n", classification_report(y_test_m, y_pred_m, zero_division=0))
+    # Avaliação individual de cada saída do modelo multivariado
+    for alvo in target_cols:
+        print(f"\n[RESULTADOS PARA SAÍDA: {alvo.upper()}]")
+        print("Matriz de Confusão:\n", confusion_matrix(Y_test[alvo], Y_pred[alvo]))
+        print("\nMétricas:\n", classification_report(Y_test[alvo], Y_pred[alvo], zero_division=0))
+        print("-" * 50)
 else:
-    print("Dados insuficientes para treino multinomial.")
+    print("Dados insuficientes para treino multivariado (verifique se o KML possui múltiplas classes).")
