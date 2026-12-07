@@ -1,0 +1,9 @@
+Split,Test_Size,N_Teste,Bin_Acc,Bin_F1_Macro,Multi_Acc,Multi_F1_Macro,RF_Acc,RF_F1_Macro
+Estratificado (Semestre),10%,317,0.9085,0.8989,0.795,0.7964,0.8044,0.8077
+Estratificado (Semestre),20%,633,0.9036,0.8927,0.8183,0.8208,0.8452,0.8482
+Estratificado (Semestre),30%,950,0.9179,0.9083,0.8326,0.8348,0.8589,0.8614
+Estratificado (Semestre),40%,1266,0.921,0.9118,0.8373,0.8394,0.861,0.8636
+Anti-Leakage (Polígono),10%,319,0.9154,0.9003,0.8119,0.8156,0.837,0.8402
+Anti-Leakage (Polígono),20%,631,0.9255,0.9214,0.8494,0.8472,0.8669,0.8668
+Anti-Leakage (Polígono),30%,953,0.9255,0.9183,0.8667,0.8685,0.8646,0.8663
+Anti-Leakage (Polígono),40%,1268,0.9132,0.9015,0.8517,0.8548,0.8549,0.8582
