@@ -1,24 +1,24 @@
+# Como executar a aplicação web:
+#   source .venv/bin/activate
+#   streamlit run app_samm.py
+
 from datetime import datetime
 import os
-import xml.etree.ElementTree as ET
 from branca.element import MacroElement
 import ee
 import folium
 from folium.plugins import Draw
 from jinja2 import Template
+import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 import streamlit as st
 from streamlit_folium import st_folium
 
 st.set_page_config(page_title='SAMM — Monitoramento de Manguezais', layout='wide')
 
-PASTA_KML = 'Ground_Truth_Barra.kml'
-PASTA_JSON = 'json_limpo'
+CAMINHO_MODELO = 'modelo_samm.joblib'
 INDICES = ['NDVI', 'MNDWI', 'NDBI', 'BSI', 'SAVI', 'NDRE']
 FEATURE_COLS = [f'{idx}_{stat}' for idx in INDICES for stat in ('medio', 'std')]
 
@@ -30,60 +30,15 @@ def inicializar_gee():
 
 
 @st.cache_resource
-def carregar_e_treinar_modelo():
-    """Lê as classes reais do KML e treina a Regressão Logística com os JSONs locais."""
-    tree = ET.parse(PASTA_KML)
-    root = tree.getroot()
-    classes_areas = {}
-
-    for folder in root.findall('.//{*}Folder'):
-        nome_pasta_elem = folder.find('{*}name')
-        if nome_pasta_elem is None:
-            continue
-        classe_nome = nome_pasta_elem.text.strip()
-        if classe_nome == 'Ground_Truth_Barra':
-            classe_nome = 'Construcao_Civil'
-
-        for placemark in folder.findall('./{*}Placemark'):
-            name_elem = placemark.find('{*}name')
-            if name_elem is not None:
-                classes_areas[name_elem.text.strip()] = classe_nome
-
-    dfs = []
-    for nome_area, classe in classes_areas.items():
-        chave = nome_area.lower().replace(' ', '_')
-        caminho_json = os.path.join(PASTA_JSON, f'ndvi_limpo_{chave}.json')
-        if not os.path.exists(caminho_json):
-            continue
-
-        df = pd.read_json(caminho_json)
-        if df.empty or not all(c in df.columns for c in INDICES):
-            continue
-
-        df['data'] = pd.to_datetime(df['data'])
-        df = df.dropna(subset=INDICES).sort_values('data')
-        df['semestre'] = (
-            df['data'].dt.year.astype(str)
-            + '/S'
-            + np.where(df['data'].dt.month <= 6, 1, 2).astype(str)
+def carregar_modelo():
+    """Carrega o pipeline pré-treinado exportado pelo calculo_limpo.py."""
+    if not os.path.exists(CAMINHO_MODELO):
+        st.error(
+            f"Modelo '{CAMINHO_MODELO}' não encontrado. "
+            "Execute primeiro o script `calculo_limpo.py` para treinar e exportar o modelo."
         )
-
-        agg_dict = {
-            f'{idx}_{stat}': (idx, func)
-            for idx in INDICES
-            for stat, func in (('medio', 'mean'), ('std', 'std'))
-        }
-        df_sem = df.groupby('semestre', as_index=False).agg(**agg_dict).fillna(0)
-        df_sem['classe'] = classe
-        dfs.append(df_sem)
-
-    dataset = pd.concat(dfs, ignore_index=True)
-    clf = make_pipeline(
-        StandardScaler(),
-        LogisticRegression(solver='lbfgs', max_iter=1000),
-    )
-    clf.fit(dataset[FEATURE_COLS], dataset['classe'])
-    return clf
+        st.stop()
+    return joblib.load(CAMINHO_MODELO)
 
 
 def extrair_serie_gee(geojson_geometry):
@@ -751,7 +706,7 @@ st.title('SAMM — Análise Interativa de Manguezais (Sergipe)')
 st.caption('Use a **barra de pesquisa** no topo do mapa para localizar qualquer região com sugestões em tempo real, desenhe um **Polígono (⬠)** ou **Retângulo (▭)** na barra esquerda e clique em **Analisar Área Selecionada**.')
 
 inicializar_gee()
-clf = carregar_e_treinar_modelo()
+clf = carregar_modelo()
 
 col_mapa, col_res = st.columns([1.3, 1])
 
